@@ -1,0 +1,66 @@
+{
+  "name": "@luckylillia-dev/plugin-deepseek-search",
+  "version": "1.0.0",
+  "description": "DeepSeek 联网搜索工具插件，向 Harness 提供 web_search 实时网页搜索能力",
+  "author": "LuckyLilliaDev",
+  "license": "GPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuckyLilliaDev/lucky-lillia-plugin-deepseek-search.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "files": [
+    "lib",
+    "assets",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.15"
+  },
+  "keywords": [
+    "luckylillia-plugin",
+    "deepseek",
+    "search",
+    "harness"
+  ],
+  "scripts": {
+    "build": "tsc -p .",
+    "check": "tsc -p . --noEmit",
+    "dev": "tsc -p . --watch",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@luckylillia-dev/plugin-sdk": "^1.2.0"
+  },
+  "devDependencies": {
+    "@cordisjs/plugin-timer": "^1.1.4",
+    "@luckylillia-dev/plugin-sdk": "^1.2.0",
+    "@satorijs/element": "^3.2.0",
+    "@satorijs/protocol": "^1.7.0",
+    "cordis": "4.0.0-rc.11",
+    "schemastery": "^3.18.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "llbot": {
+    "title": "DeepSeek 搜索",
+    "description": {
+      "zh": "通过 DeepSeek Search API 向 Harness 提供 web_search 实时联网搜索工具",
+      "en": "Provides the web_search tool to Harness via the DeepSeek Search API"
+    },
+    "category": "tool",
+    "icon": "assets/icon.svg",
+    "service": {
+      "required": [
+        "http",
+        "tools"
+      ]
+    }
+  }
+}
