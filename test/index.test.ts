@@ -17,15 +17,29 @@ let registered: RegisteredTool[]
 beforeEach(async () => {
   app = await createTestApp()
   registered = []
-  app.ctx.provide('tools' as any, {
-    register(tool: RegisteredTool) {
+  const hostTools = app.ctx.get('tools' as any) as { register(tool: RegisteredTool): () => void } | undefined
+  if (hostTools) {
+    const orig = hostTools.register.bind(hostTools)
+    vi.spyOn(hostTools, 'register').mockImplementation((tool: RegisteredTool) => {
       registered.push(tool)
+      const dispose = orig(tool)
       return () => {
         const idx = registered.indexOf(tool)
         if (idx >= 0) registered.splice(idx, 1)
+        dispose()
       }
-    },
-  })
+    })
+  } else {
+    app.ctx.provide('tools' as any, {
+      register(tool: RegisteredTool) {
+        registered.push(tool)
+        return () => {
+          const idx = registered.indexOf(tool)
+          if (idx >= 0) registered.splice(idx, 1)
+        }
+      },
+    })
+  }
 })
 
 afterEach(() => {
@@ -63,8 +77,16 @@ it('returns an error result when apiKey is missing', async () => {
 })
 
 it('calls DeepSeek Search API and formats summary, metadata, and optional content', async () => {
-  const fetchSpy = vi.spyOn(app.ctx.http, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify({
+  const seenCalls: Array<{ url: string; method?: string; headers: Headers; body: string; proxyAgent?: string }> = []
+  app.ctx.on('http/fetch', async (url, init, httpCfg) => {
+    seenCalls.push({
+      url: url.href,
+      method: init.method,
+      headers: new Headers(init.headers as HeadersInit),
+      body: String(init.body ?? ''),
+      proxyAgent: httpCfg.proxyAgent,
+    })
+    return new Response(JSON.stringify({
       results: [
         {
           title: 'DeepSeek Search API Docs',
@@ -77,8 +99,8 @@ it('calls DeepSeek Search API and formats summary, metadata, and optional conten
           content: 'Full markdown content of the documentation page.',
         },
       ],
-    }), { status: 200, headers: { 'content-type': 'application/json' } }),
-  )
+    }), { status: 200, headers: { 'content-type': 'application/json' } })
+  })
 
   await app.ctx.plugin(plugin, { apiKey: 'sk-live', count: 5, needContent: false, proxy: false })
   const progress = vi.fn()
@@ -89,18 +111,18 @@ it('calls DeepSeek Search API and formats summary, metadata, and optional conten
 
   expect(res.isError).toBeFalsy()
   expect(progress).toHaveBeenCalledWith('搜索：DeepSeek search API')
-  expect(fetchSpy).toHaveBeenCalledTimes(1)
-  const [url, init, httpOpts] = fetchSpy.mock.calls[0]
-  expect(url).toBe('https://api.deepseek.com/v1/tools/search')
-  expect(init?.method).toBe('POST')
-  expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer sk-live')
-  expect(JSON.parse(String(init?.body))).toEqual({
+  expect(seenCalls).toHaveLength(1)
+  const [call] = seenCalls
+  expect(call.url).toBe('https://api.deepseek.com/v1/tools/search')
+  expect(call.method).toBe('POST')
+  expect(call.headers.get('authorization')).toBe('Bearer sk-live')
+  expect(JSON.parse(call.body)).toEqual({
     query: 'DeepSeek search API',
     count: 3,
     need_content: true,
     ori_question: 'DeepSeek 怎么搜索',
   })
-  expect(httpOpts).toEqual({ proxyAgent: '' })
+  expect(call.proxyAgent).toBe('')
 
   expect(res.content).toContain('1. DeepSeek Search API Docs')
   expect(res.content).toContain('https://api-docs.deepseek.com/guides/search')
@@ -110,7 +132,7 @@ it('calls DeepSeek Search API and formats summary, metadata, and optional conten
 })
 
 it('reports auth and HTTP errors clearly', async () => {
-  vi.spyOn(app.ctx.http, 'fetch').mockResolvedValue(new Response('invalid key', { status: 401 }))
+  app.ctx.on('http/fetch', async () => new Response('invalid key', { status: 401 }))
   await app.ctx.plugin(plugin, { apiKey: 'sk-bad' })
   const res = await registered[0].execute(
     { query: 'test' },

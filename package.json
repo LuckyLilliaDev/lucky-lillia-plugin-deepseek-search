@@ -36,17 +36,18 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@luckylillia-dev/plugin-sdk": "^1.2.0"
+    "@luckylillia-dev/plugin-sdk": "^1.3.0"
   },
   "devDependencies": {
-    "@cordisjs/plugin-timer": "^1.1.4",
-    "@luckylillia-dev/plugin-sdk": "^1.2.0",
+    "@luckylillia-dev/plugin-sdk": "^1.3.0",
     "@satorijs/element": "^3.2.0",
     "@satorijs/protocol": "^1.7.0",
-    "cordis": "4.0.0-rc.11",
+    "cordis": "4.0.0-rc.15",
     "schemastery": "^3.18.0",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "@cordisjs/http": "2.0.0-rc.1",
+    "@cordisjs/timer": "2.0.0-rc.1"
   },
   "llbot": {
     "title": "DeepSeek 搜索",
@@ -58,7 +59,7 @@
     "icon": "assets/icon.svg",
     "service": {
       "required": [
-        "http",
+        "std:http",
         "tools"
       ]
     }

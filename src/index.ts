@@ -1,7 +1,7 @@
 import { Context, Schema } from '@luckylillia-dev/plugin-sdk'
 
 export const name = 'deepseek-search'
-export const inject = ['http', 'tools'] as const
+export const inject = ['std:http', 'tools'] as const
 
 const DEFAULT_BASE_URL = 'https://api.deepseek.com'
 const MAX_CONTENT_PER_ITEM = 2000
@@ -160,19 +160,16 @@ export function apply(ctx: Context, rawConfig?: Partial<Config>) {
 
       let response: Response
       try {
-        response = await ctx.http.fetch(
-          endpoint,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${cfg.apiKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(body),
-            signal: combinedSignal,
+        response = await ctx.std.http(endpoint, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfg.apiKey}`,
+            'Content-Type': 'application/json',
           },
-          cfg.proxy ? undefined : { proxyAgent: '' },
-        )
+          data: JSON.stringify(body),
+          signal: combinedSignal,
+          ...(cfg.proxy ? {} : { proxyAgent: '' }),
+        })
       } catch (err) {
         return fail(`DeepSeek 搜索请求失败：${err instanceof Error ? err.message : String(err)}`)
       }
