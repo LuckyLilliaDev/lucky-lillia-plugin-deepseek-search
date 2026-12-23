@@ -1,6 +1,6 @@
 {
   "name": "@luckylillia-dev/plugin-deepseek-search",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "DeepSeek 联网搜索工具插件，向 Harness 提供 web_search 实时网页搜索能力",
   "author": "LuckyLilliaDev",
   "license": "GPL-2.0",
@@ -17,7 +17,8 @@
   "files": [
     "lib",
     "assets",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.15"
